@@ -75,6 +75,12 @@
       <div class="chat-log" id="model-output" aria-live="polite">
         <p class="empty-state">Perbualan Qwen akan muncul di sini.</p>
       </div>
+      <details class="raw-diagnostics" id="raw-diagnostics">
+        <summary>DIAGNOSTIK MENTAH QWEN · SEMENTARA</summary>
+        <p class="footnote">Paparan ini merekod struktur hasil pipeline dan medan generated_text selepas inferens. Kandungan dipendekkan kepada 16,000 aksara. Jangan kongsi jika prompt mengandungi maklumat peribadi.</p>
+        <div class="raw-meta" id="raw-meta">Belum ada output direkodkan.</div>
+        <pre class="raw-output" id="raw-output">Output mentah akan dipaparkan selepas mesej pertama.</pre>
+      </details>
       <label class="model-label" for="model-prompt">Mesej</label>
       <textarea id="model-prompt" rows="3" placeholder="Tulis mesej kepada Qwen…" disabled></textarea>
       <button class="button secondary" id="send-model" type="button" disabled>HANTAR MESEJ</button>
