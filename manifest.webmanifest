@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "EIRU — CHELI",
+  "short_name": "EIRU",
+  "description": "Pembantu AI setempat dengan asas offline-first.",
+  "lang": "ms",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0e14",
+  "theme_color": "#10131b",
+  "icons": [
+    {
+      "src": "./assets/eiru-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

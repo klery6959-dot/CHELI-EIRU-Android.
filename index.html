@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="EIRU — pembantu AI setempat, dibina dengan pendekatan offline-first.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/eiru-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>EIRU · CHELI</title>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="EIRU halaman utama">
+        <img src="./assets/eiru-mark.svg" alt="" width="38" height="38">
+        <span><strong>EIRU</strong><small>CHELI · LOCAL AI</small></span>
+      </a>
+      <span class="connection" id="network-status">Menyemak rangkaian…</span>
+    </header>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">OFFLINE-FIRST · ANDROID PWA</p>
+      <h1 id="hero-title">EIRU sedang dibina.</h1>
+      <p class="intro">Asas aplikasi sudah tersedia. Sebelum model AI dipasang, kita periksa dahulu keupayaan sebenar pelayar dan peranti ini.</p>
+      <div class="hero-actions">
+        <button class="button primary" id="run-checks" type="button">JALANKAN SEMAKAN</button>
+        <span class="build-label">FOUNDATION 0.1.0</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="diagnostics-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">PERSEKITARAN</p><h2 id="diagnostics-title">Diagnostik peranti</h2></div>
+        <span class="status-pill" id="overall-status">Belum diuji</span>
+      </div>
+      <div class="diagnostics" id="diagnostics" aria-live="polite">
+        <p class="empty-state">Tekan “Jalankan semakan” untuk menguji sokongan pelayar.</p>
+      </div>
+      <p class="footnote">Keputusan ini menguji API pelayar, bukan kelajuan model AI. Prestasi sebenar perlu diuji selepas enjin inferens dipasang.</p>
+    </section>
+
+    <section class="panel next-panel">
+      <p class="eyebrow">LANGKAH SETERUSNYA</p>
+      <h2>Belum ada model dimuatkan</h2>
+      <p>EIRU tidak akan memuat turun fail model secara automatik. Kita akan pilih backend dan model selepas keputusan diagnostik disahkan pada telefon sasaran.</p>
+    </section>
+
+    <footer><span>CHELI / EIRU</span><span id="app-version">PWA FOUNDATION 0.1.0</span></footer>
+  </main>
+  <script src="./app.js" defer></script>
+</body>
+</html>

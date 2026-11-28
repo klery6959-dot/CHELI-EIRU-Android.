@@ -1,0 +1,16 @@
+# Local tooling
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+coverage/
+
+# Large model weights are managed separately and must not be committed by accident.
+*.pt
+*.pth
+*.onnx
+*.gguf
+*.safetensors
