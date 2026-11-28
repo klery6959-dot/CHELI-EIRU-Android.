@@ -375,3 +375,156 @@ async function runBenchmark() {
 }
 
 $("#run-benchmark").addEventListener("click", runBenchmark);
+
+
+// EIRU v0.2 ONNX — experimental character-level inference.
+const EIRU_ORT_VERSION = "1.20.1";
+const EIRU_ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${EIRU_ORT_VERSION}/dist/`;
+const EIRU_MODEL_URL = "./models/eiru_model_v0.2.onnx";
+const EIRU_TOKENIZER_URL = "./models/eiru_tokenizer_v0.2.json";
+const EIRU_MODEL_SHA256 = "1e143e546ac24aab79eb87eaa42b3ab03f0bca8a71622b434edccd6c48d07524";
+const EIRU_CONTEXT = 8;
+let eiruSession = null;
+let eiruTokenizer = null;
+let eiruBusy = false;
+
+function eiruStatus(message, state = "") {
+  const el = $("#model-status");
+  el.textContent = message;
+  el.className = "model-status " + state;
+}
+
+function loadExternalScript(src) {
+  return new Promise((resolve, reject) => {
+    if (window.ort) return resolve();
+    const existing = document.querySelector('script[data-eiru-ort="true"]');
+    if (existing) {
+      existing.addEventListener("load", resolve, { once: true });
+      existing.addEventListener("error", () => reject(new Error("Gagal memuat ONNX Runtime Web")), { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = src;
+    script.dataset.eiruOrt = "true";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("Gagal memuat ONNX Runtime Web dari CDN"));
+    document.head.append(script);
+  });
+}
+
+async function sha256Hex(buffer) {
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  return Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+}
+
+async function loadEiruModel() {
+  const button = $("#load-model");
+  button.disabled = true;
+  eiruStatus("MEMUAT ENJIN DAN MODEL…");
+  try {
+    if (!window.isSecureContext || !crypto.subtle) {
+      throw new Error("Model memerlukan HTTPS dan Web Crypto untuk semakan SHA-256.");
+    }
+    await loadExternalScript(EIRU_ORT_BASE + "ort.min.js");
+    ort.env.wasm.wasmPaths = EIRU_ORT_BASE;
+    ort.env.wasm.numThreads = 1;
+
+    const [modelResponse, tokenizerResponse] = await Promise.all([
+      fetch(EIRU_MODEL_URL, { cache: "no-cache" }),
+      fetch(EIRU_TOKENIZER_URL, { cache: "no-cache" })
+    ]);
+    if (!modelResponse.ok) {
+      throw new Error("Fail models/eiru_model_v0.2.onnx belum ada dalam branch. Muat naik fail ONNX asal ke folder models/ dahulu.");
+    }
+    if (!tokenizerResponse.ok) throw new Error("Tokenizer EIRU v0.2 tidak ditemui.");
+    const modelBytes = await modelResponse.arrayBuffer();
+    const actualHash = await sha256Hex(modelBytes);
+    if (actualHash !== EIRU_MODEL_SHA256) {
+      throw new Error("SHA-256 model tidak sepadan. Fail mungkin rosak atau bukan model EIRU v0.2.");
+    }
+    const tokenizer = await tokenizerResponse.json();
+    if (!tokenizer.char_to_id || !Array.isArray(tokenizer.vocab) || tokenizer.vocab.length !== 46) {
+      throw new Error("Format tokenizer tidak sah.");
+    }
+
+    eiruStatus("MEMBINA SESI ONNX…");
+    const session = await ort.InferenceSession.create(new Uint8Array(modelBytes), {
+      executionProviders: ["wasm"],
+      graphOptimizationLevel: "all"
+    });
+    if (!session.inputNames.includes("input_ids") || !session.outputNames.includes("logits")) {
+      await session.release();
+      throw new Error("Input/output ONNX tidak sepadan dengan kontrak EIRU v0.2.");
+    }
+    eiruTokenizer = tokenizer;
+    eiruSession = session;
+    eiruStatus("MODEL AKTIF · EIRU v0.2 ONNX · WASM CPU", "ok");
+    $("#model-note").textContent = "Model eksperimen dimuatkan secara setempat. Ia meramal aksara seterusnya, bukan model perbualan instruct.";
+    $("#send-model").disabled = false;
+    $("#model-prompt").disabled = false;
+  } catch (error) {
+    eiruStatus("MODEL BELUM AKTIF", "fail");
+    $("#model-note").textContent = error?.message || "Ralat tidak diketahui semasa memuat model.";
+  } finally {
+    button.disabled = false;
+    button.textContent = eiruSession ? "MUAT SEMULA MODEL" : "CUBA MUAT MODEL";
+  }
+}
+
+function eiruSample(logits, temperature = 0.7, topK = 5) {
+  const ranked = Array.from(logits, (value, index) => ({ value, index }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, topK);
+  const max = ranked[0].value;
+  const weights = ranked.map((item) => Math.exp((item.value - max) / temperature));
+  const total = weights.reduce((sum, value) => sum + value, 0);
+  let draw = Math.random() * total;
+  for (let i = 0; i < ranked.length; i++) {
+    draw -= weights[i];
+    if (draw <= 0) return ranked[i].index;
+  }
+  return ranked[0].index;
+}
+
+async function generateEiruText(prompt) {
+  const { char_to_id: charToId, vocab } = eiruTokenizer;
+  const ids = Array.from(prompt, (character) =>
+    Object.prototype.hasOwnProperty.call(charToId, character) ? charToId[character] : charToId[" "]
+  ).slice(-EIRU_CONTEXT);
+  let context = Array(EIRU_CONTEXT - ids.length).fill(charToId[" "]).concat(ids);
+  let output = "";
+  for (let step = 0; step < 80; step++) {
+    const tensor = new ort.Tensor("int64", BigInt64Array.from(context, BigInt), [1, EIRU_CONTEXT]);
+    const result = await eiruSession.run({ input_ids: tensor });
+    const nextId = eiruSample(result.logits.data);
+    output += vocab[nextId] ?? "";
+    context = context.slice(1).concat(nextId);
+    if (nextId === charToId["\n"] && step > 12) break;
+  }
+  return output;
+}
+
+async function sendEiruPrompt() {
+  if (!eiruSession || eiruBusy) return;
+  const promptBox = $("#model-prompt");
+  const prompt = promptBox.value.trim();
+  if (!prompt) return;
+  eiruBusy = true;
+  $("#send-model").disabled = true;
+  const output = $("#model-output");
+  output.textContent = "EIRU sedang meramal aksara…";
+  try {
+    const generated = await generateEiruText(prompt);
+    output.textContent = generated || "(Model tidak menghasilkan aksara.)";
+    eiruStatus("MODEL AKTIF · INFERENS SELESAI", "ok");
+  } catch (error) {
+    output.textContent = "Ralat inferens: " + (error?.message || "ralat tidak diketahui");
+    eiruStatus("RALAT INFERENS", "fail");
+  } finally {
+    eiruBusy = false;
+    $("#send-model").disabled = !eiruSession;
+  }
+}
+
+$("#load-model").addEventListener("click", loadEiruModel);
+$("#send-model").addEventListener("click", sendEiruPrompt);
