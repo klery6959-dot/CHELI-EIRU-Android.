@@ -340,7 +340,7 @@ async function runBenchmark() {
 
     const table = document.createElement("table");
     table.className = "benchmark-table";
-    table.innerHTML = "<thead><tr><th>Beban</th><th>WebGPU</th><th>WASM/CPU JS</th><th>Semakan</th></tr></thead>";
+    table.innerHTML = "<thead><tr><th>Beban</th><th>WebGPU</th><th>CPU · JavaScript</th><th>Semakan</th></tr></thead>";
     const body = document.createElement("tbody");
     for (const item of results) {
       const row = document.createElement("tr");
