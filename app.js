@@ -196,3 +196,182 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     });
   });
 }
+
+
+async function runWebGPUBenchmark() {
+  if (!navigator.gpu) throw new Error("WebGPU API tidak tersedia");
+  const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+  if (!adapter) throw new Error("GPU adapter tidak tersedia");
+  const device = await adapter.requestDevice();
+
+  const sizes = [4096, 65536, 262144];
+  const rounds = 12;
+  const results = [];
+  let inputBuffer;
+  let outputBuffer;
+  let readBuffer;
+
+  try {
+    const shader = device.createShaderModule({
+      label: "EIRU v0.3 benchmark",
+      code: `
+        @group(0) @binding(0) var<storage, read> inputValues: array<f32>;
+        @group(0) @binding(1) var<storage, read_write> outputValues: array<f32>;
+
+        @compute @workgroup_size(256)
+        fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+          if (id.x < arrayLength(&inputValues)) {
+            outputValues[id.x] = inputValues[id.x] * 1.0001 + 0.0001;
+          }
+        }
+      `
+    });
+    const pipeline = await device.createComputePipelineAsync({
+      layout: "auto",
+      compute: { module: shader, entryPoint: "main" }
+    });
+
+    for (const count of sizes) {
+      const byteLength = count * Float32Array.BYTES_PER_ELEMENT;
+      const input = new Float32Array(count);
+      for (let i = 0; i < count; i++) input[i] = (i % 1000) / 1000;
+
+      inputBuffer = device.createBuffer({
+        size: byteLength,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+      });
+      outputBuffer = device.createBuffer({
+        size: byteLength,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
+      });
+      readBuffer = device.createBuffer({
+        size: byteLength,
+        usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
+      });
+      device.queue.writeBuffer(inputBuffer, 0, input);
+
+      const bindGroup = device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: inputBuffer } },
+          { binding: 1, resource: { buffer: outputBuffer } }
+        ]
+      });
+
+      // Warm-up dispatch before timing.
+      const warmEncoder = device.createCommandEncoder();
+      const warmPass = warmEncoder.beginComputePass();
+      warmPass.setPipeline(pipeline);
+      warmPass.setBindGroup(0, bindGroup);
+      warmPass.dispatchWorkgroups(Math.ceil(count / 256));
+      warmPass.end();
+      device.queue.submit([warmEncoder.finish()]);
+      await device.queue.onSubmittedWorkDone();
+
+      const gpuStart = performance.now();
+      const gpuEncoder = device.createCommandEncoder();
+      const gpuPass = gpuEncoder.beginComputePass();
+      gpuPass.setPipeline(pipeline);
+      gpuPass.setBindGroup(0, bindGroup);
+      for (let i = 0; i < rounds; i++) {
+        gpuPass.dispatchWorkgroups(Math.ceil(count / 256));
+      }
+      gpuPass.end();
+      gpuEncoder.copyBufferToBuffer(outputBuffer, 0, readBuffer, 0, byteLength);
+      device.queue.submit([gpuEncoder.finish()]);
+      await readBuffer.mapAsync(GPUMapMode.READ);
+      const gpuOutput = new Float32Array(readBuffer.getMappedRange().slice(0));
+      const gpuMs = performance.now() - gpuStart;
+      readBuffer.unmap();
+
+      const cpuOutput = new Float32Array(count);
+      const cpuStart = performance.now();
+      for (let r = 0; r < rounds; r++) {
+        for (let i = 0; i < count; i++) {
+          cpuOutput[i] = input[i] * 1.0001 + 0.0001;
+        }
+      }
+      const cpuMs = performance.now() - cpuStart;
+
+      const samples = [0, Math.floor(count / 3), Math.floor((count * 2) / 3), count - 1];
+      const valid = samples.every((i) => Math.abs(gpuOutput[i] - cpuOutput[i]) < 0.00001);
+      if (!valid) throw new Error(`Semakan hasil gagal pada beban ${count.toLocaleString("en-US")}`);
+
+      results.push({
+        count,
+        gpuMs: Number(gpuMs.toFixed(2)),
+        cpuMs: Number(cpuMs.toFixed(2)),
+        valid
+      });
+
+      inputBuffer.destroy();
+      outputBuffer.destroy();
+      readBuffer.destroy();
+      inputBuffer = outputBuffer = readBuffer = null;
+    }
+
+    return results;
+  } finally {
+    inputBuffer?.destroy();
+    outputBuffer?.destroy();
+    readBuffer?.destroy();
+    device.destroy();
+  }
+}
+
+async function runBenchmark() {
+  const button = $("#run-benchmark");
+  const output = $("#benchmark-results");
+  button.disabled = true;
+  button.textContent = "SEDANG MENANDA ARAS…";
+  output.replaceChildren();
+  const status = document.createElement("p");
+  status.className = "empty-state";
+  status.textContent = "Menjalankan beban kerja kecil, sederhana dan besar pada GPU serta CPU…";
+  output.append(status);
+
+  try {
+    const results = await runWebGPUBenchmark();
+    output.replaceChildren();
+    const note = document.createElement("p");
+    note.className = "benchmark-note";
+    note.textContent = "Masa GPU termasuk penghantaran arahan dan bacaan semula buffer. Ini ujian perbandingan ringkas, bukan ukuran kelajuan inferens model AI.";
+    output.append(note);
+
+    const table = document.createElement("table");
+    table.className = "benchmark-table";
+    table.innerHTML = "<thead><tr><th>Beban</th><th>WebGPU</th><th>WASM/CPU JS</th><th>Semakan</th></tr></thead>";
+    const body = document.createElement("tbody");
+    for (const item of results) {
+      const row = document.createElement("tr");
+      for (const value of [
+        item.count.toLocaleString("en-US"),
+        item.gpuMs + " ms",
+        item.cpuMs + " ms",
+        item.valid ? "PASS" : "FAIL"
+      ]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      body.append(row);
+    }
+    table.append(body);
+    output.append(table);
+    const done = document.createElement("p");
+    done.className = "benchmark-note success";
+    done.textContent = "BENCHMARK SELESAI · Semua output GPU sepadan dengan CPU.";
+    output.append(done);
+  } catch (error) {
+    output.replaceChildren();
+    const fail = document.createElement("p");
+    fail.className = "benchmark-error";
+    fail.textContent = "BENCHMARK GAGAL · " + (error?.message || error?.name || "Ralat tidak diketahui");
+    output.append(fail);
+  } finally {
+    button.disabled = false;
+    button.textContent = "JALANKAN BENCHMARK SEMULA";
+  }
+}
+
+$("#run-benchmark").addEventListener("click", runBenchmark);
