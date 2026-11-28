@@ -8,7 +8,7 @@ EIRU is being rebuilt as an Android-friendly, installable Progressive Web App (P
 - WebGPU adapter detection.
 - Explicit GPU device creation with `adapter.requestDevice()`.
 - Minimal WGSL compute shader writes a known four-value result; the app reads it back and checks the expected values.
-- Service-worker cache version updated to v0.3.0.
+- Service-worker cache version updated to v0.4.0.
 - Three workload sizes (4,096 / 65,536 / 262,144 float values) benchmarked on WebGPU and JavaScript CPU.
 - GPU output is checked against CPU output before reporting timings.
 - Added an experimental EIRU v0.2 ONNX inference panel.
@@ -30,7 +30,7 @@ The site is configured for Netlify in `netlify.toml`. Deploy the existing GitHub
 6. Deploy the site. Netlify will provide the actual HTTPS URL.
 7. For later updates, push commits to `eiru/pwa-foundation`; Netlify will build and publish automatically.
 
-Keep secrets, API keys, private data, and private model files out of the published directory. The current EIRU milestone is a static PWA with a GPU smoke test; it does not contain model inference.
+Keep secrets, API keys, and private data out of the published directory. The EIRU v0.2 model is intended to be a public static asset in `models/`.
 
 ## Test on Redmi Note 12
 
@@ -58,7 +58,7 @@ Use the actual HTTPS URL provided by Netlify. On the phone:
 | Install | EIRU opens from home screen |
 | Offline reload | App shell opens after first online load |
 
-If the compute test fails, record the exact error message and browser version. Do not download a model during this milestone.
+If the compute test fails, record the exact error message and browser version. For the ONNX panel, first confirm that `models/eiru_model_v0.2.onnx` exists and its SHA-256 matches the expected hash.
 
 ## Run locally
 
