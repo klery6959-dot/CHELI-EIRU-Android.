@@ -2,7 +2,7 @@
 
 EIRU is being rebuilt as an Android-friendly, installable Progressive Web App (PWA), with an offline-first shell and a staged path toward local AI inference.
 
-## Current milestone: WebGPU benchmark v0.3.0
+## Current milestone: EIRU v0.2 ONNX integration v0.4.0
 
 - Responsive application shell and device capability diagnostics.
 - WebGPU adapter detection.
@@ -11,9 +11,12 @@ EIRU is being rebuilt as an Android-friendly, installable Progressive Web App (P
 - Service-worker cache version updated to v0.3.0.
 - Three workload sizes (4,096 / 65,536 / 262,144 float values) benchmarked on WebGPU and JavaScript CPU.
 - GPU output is checked against CPU output before reporting timings.
-- No model download or AI inference is enabled yet.
+- Added an experimental EIRU v0.2 ONNX inference panel.
+- ONNX Runtime Web 1.20.1 initially uses the WASM execution provider; WebGPU benchmark success does not by itself guarantee ONNX WebGPU operator compatibility.
+- Model bytes are SHA-256 checked before session creation.
+- The model is character-level and is not an instruction-following chatbot.
 
-The benchmark is a lightweight comparison, not a model-inference speed test. GPU timing includes command submission and buffer readback; CPU timing measures the equivalent JavaScript typed-array loop. Results vary by browser, thermal state, and background activity.
+The benchmark is a lightweight comparison, not a model-inference speed test. GPU timing includes command submission and buffer readback; CPU timing measures the equivalent JavaScript typed-array loop. Results vary by browser, thermal state, and background activity. The ONNX v0.2 model is a small experimental character predictor; it should not be evaluated as a conversational assistant.
 
 ## Deploy with Netlify
 
@@ -81,5 +84,7 @@ Initial target: Redmi Note 12 (Snapdragon 685, 8 GB RAM, Android 15 / HyperOS). 
 - [ ] Deploy and test installation/offline reload on target phone
 - [x] Add initial WebGPU vs JavaScript CPU benchmark
 - [ ] Repeat benchmark and assess run-to-run variance on the target browser
-- [ ] Select and validate a compact Malay-capable model
-- [ ] Add consent-based model download and local inference
+- [x] Integrate EIRU v0.2 ONNX loader and character-generation test panel
+- [ ] Upload the original `eiru_model_v0.2.onnx` binary to `models/` (SHA-256 must match the manifest in `app.js`)
+- [ ] Validate ONNX inference on the target phone
+- [ ] Cache ONNX Runtime assets and model for offline first-use/return-use
