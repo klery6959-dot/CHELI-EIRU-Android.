@@ -26,7 +26,7 @@
       <p class="intro">Asas aplikasi sudah tersedia. Sebelum model AI dipasang, kita periksa dahulu keupayaan sebenar pelayar dan peranti ini.</p>
       <div class="hero-actions">
         <button class="button primary" id="run-checks" type="button">JALANKAN SEMAKAN</button>
-        <span class="build-label">FOUNDATION 0.1.1</span>
+        <span class="build-label">FOUNDATION 0.2.0</span>
       </div>
     </section>
 
@@ -38,16 +38,24 @@
       <div class="diagnostics" id="diagnostics" aria-live="polite">
         <p class="empty-state">Tekan “Jalankan semakan” untuk menguji sokongan pelayar dan adapter WebGPU.</p>
       </div>
-      <p class="footnote">Ujian adapter mengesahkan sama ada pelayar boleh mendapatkan adapter GPU. Ia belum mencipta peranti GPU atau menjalankan model AI.</p>
+      <p class="footnote">Semakan ini menguji API pelayar dan adapter GPU. Ujian compute di bawah pula menjalankan pengiraan ringkas pada GPU.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="compute-title">
+      <p class="eyebrow">WEBGPU · DEVICE + COMPUTE</p>
+      <h2 id="compute-title">Ujian pengiraan GPU</h2>
+      <p class="footnote">EIRU akan mencipta GPU device, menjalankan shader kecil, kemudian membaca hasilnya semula. Tiada model AI dimuat turun.</p>
+      <button class="button secondary" id="run-compute" type="button">JALANKAN UJIAN GPU</button>
+      <div class="compute-result" id="compute-result" role="status" aria-live="polite">Belum diuji.</div>
     </section>
 
     <section class="panel next-panel">
       <p class="eyebrow">LANGKAH SETERUSNYA</p>
       <h2>Belum ada model dimuatkan</h2>
-      <p>EIRU tidak akan memuat turun fail model secara automatik. Kita akan pilih backend dan model selepas keputusan diagnostik disahkan pada telefon sasaran.</p>
+      <p>Ujian GPU ini hanya mengesahkan laluan compute asas. Model AI akan dipilih dan diuji secara berasingan selepas keputusan peranti disahkan.</p>
     </section>
 
-    <footer><span>CHELI / EIRU</span><span id="app-version">PWA FOUNDATION 0.1.1</span></footer>
+    <footer><span>CHELI / EIRU</span><span id="app-version">PWA FOUNDATION 0.2.0</span></footer>
   </main>
   <script src="./app.js" defer></script>
 </body>
