@@ -23,10 +23,10 @@
     <section class="hero" aria-labelledby="hero-title">
       <p class="eyebrow">OFFLINE-FIRST · ANDROID PWA</p>
       <h1 id="hero-title">EIRU sedang dibina.</h1>
-      <p class="intro">Asas aplikasi dan panel ujian model ONNX sudah tersedia. Muatkan EIRU v0.2 untuk menguji inferens setempat.</p>
+      <p class="intro">Asas aplikasi setempat tersedia. Enjin perbualan open-source Qwen sedang diintegrasikan.</p>
       <div class="hero-actions">
         <button class="button primary" id="run-checks" type="button">JALANKAN SEMAKAN</button>
-        <span class="build-label">EIRU ONNX INTEGRATION 0.4.0</span>
+        <span class="build-label">QWEN ONNX INTEGRATION 0.5.0</span>
       </div>
     </section>
 
@@ -60,16 +60,24 @@
     </section>
 
     <section class="panel" aria-labelledby="model-title">
-      <p class="eyebrow">MODEL EKSPERIMEN · ONNX</p>
-      <h2 id="model-title">EIRU-Transformer-v0.2</h2>
-      <p class="footnote">Model mini causal Transformer, 46 token aksara, context window 8. Model ini meramal aksara seterusnya dan belum mempunyai keupayaan perbualan instruct.</p>
-      <button class="button secondary" id="load-model" type="button">MUAT MODEL EIRU</button>
+      <p class="eyebrow">MODEL OPEN-SOURCE · ONNX</p>
+      <h2 id="model-title">Qwen2.5-0.5B-Instruct</h2>
+      <p class="footnote">Model bahasa instruct daripada Qwen, dijalankan setempat dalam pelayar melalui Transformers.js. Muat turun awal memerlukan internet; selepas aset lengkap dicache, EIRU boleh cuba berjalan offline.</p>
+      <div class="model-meta">
+        <span>MODEL · onnx-community/Qwen2.5-0.5B-Instruct</span>
+        <span>FORMAT · ONNX Q4F16 / Q8</span>
+        <span>LESEN MODEL ASAL · APACHE-2.0</span>
+      </div>
+      <button class="button primary" id="load-model" type="button">MUAT TURUN & AKTIFKAN QWEN</button>
       <div id="model-status" class="model-status" role="status" aria-live="polite">BELUM DIMUATKAN</div>
-      <p class="footnote" id="model-note">Model ONNX akan disahkan melalui SHA-256 sebelum sesi inferens dibina. Enjin awal menggunakan ONNX Runtime Web WASM.</p>
-      <label class="model-label" for="model-prompt">Input teks</label>
-      <textarea id="model-prompt" rows="3" placeholder="Masukkan teks untuk ujian ramalan aksara…" disabled></textarea>
-      <button class="button primary" id="send-model" type="button" disabled>JANA TEKS</button>
-      <pre id="model-output" class="model-output" aria-live="polite">Output model akan dipaparkan di sini.</pre>
+      <div id="model-progress" class="model-progress" aria-live="polite">Model belum dimuatkan.</div>
+      <p class="footnote" id="model-note">Enjin akan cuba WebGPU Q4F16 dahulu. Jika tidak serasi, ia cuba WASM Q8. Kejayaan fallback belum dijamin sehingga diuji pada peranti sebenar.</p>
+      <div class="chat-log" id="model-output" aria-live="polite">
+        <p class="empty-state">Perbualan Qwen akan muncul di sini.</p>
+      </div>
+      <label class="model-label" for="model-prompt">Mesej</label>
+      <textarea id="model-prompt" rows="3" placeholder="Tulis mesej kepada Qwen…" disabled></textarea>
+      <button class="button secondary" id="send-model" type="button" disabled>HANTAR MESEJ</button>
     </section>
 
     <section class="panel next-panel">
@@ -81,5 +89,6 @@
     <footer><span>CHELI / EIRU</span><span id="app-version">PWA ONNX 0.4.0</span></footer>
   </main>
   <script src="./app.js" defer></script>
+  <script type="module" src="./qwen.js"></script>
 </body>
 </html>
