@@ -61,6 +61,27 @@ async function createPipeline(device, dtype) {
   });
 }
 
+function formatMiB(bytes) {
+  return Number.isFinite(bytes) ? (bytes / (1024 * 1024)).toFixed(0) + " MB" : "tidak diketahui";
+}
+
+async function reportStorage() {
+  if (!navigator.storage?.estimate) return "API kuota storan tidak tersedia.";
+  const estimate = await navigator.storage.estimate();
+  const available = Number.isFinite(estimate.quota) && Number.isFinite(estimate.usage)
+    ? Math.max(0, estimate.quota - estimate.usage)
+    : NaN;
+  let persistent = "status storan kekal tidak diketahui";
+  if (navigator.storage.persisted) {
+    try {
+      persistent = await navigator.storage.persisted()
+        ? "storan kekal diberikan"
+        : "storan kekal belum diberikan";
+    } catch (_) {}
+  }
+  return `Anggaran baki kuota origin: ${formatMiB(available)} · ${persistent}. Ini anggaran pelayar, bukan ruang cakera bebas sebenar.`;
+}
+
 async function loadQwen() {
   const button = $("#load-model");
   if (generator || busy) return;
@@ -77,6 +98,11 @@ async function loadQwen() {
     }
     if (navigator.storage?.persist) {
       try { await navigator.storage.persist(); } catch (_) {}
+    }
+    try {
+      setProgress(await reportStorage());
+    } catch (_) {
+      setProgress("Tidak dapat membaca anggaran kuota storan. Teruskan dengan pemuatan model.");
     }
 
     if (navigator.gpu) {
@@ -98,7 +124,8 @@ async function loadQwen() {
     }
 
     setStatus("QWEN AKTIF · " + activeProvider, "ok");
-    setProgress("Model berjaya dimuatkan. Aset yang diperlukan telah melalui cache pelayar.");
+    const storageReport = await reportStorage().catch(() => "Status storan tidak dapat dibaca.");
+    setProgress("Model berjaya dimuatkan. " + storageReport);
     $("#model-note").textContent = "Sesi Qwen aktif. Uji perbualan, kemudian uji semula dalam mod kapal terbang untuk mengesahkan cache offline pada peranti.";
     $("#model-prompt").disabled = false;
     $("#send-model").disabled = false;
