@@ -32,6 +32,92 @@ async function testWebGPUAdapter() {
   }
 }
 
+async function testWebGPUCompute() {
+  if (!navigator.gpu) throw new Error("WebGPU API tidak tersedia");
+
+  const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+  if (!adapter) throw new Error("Pelayar tidak memberikan GPU adapter");
+
+  let device;
+  let inputBuffer;
+  let outputBuffer;
+
+  try {
+    device = await adapter.requestDevice();
+    const deviceInfo = adapter.info || {};
+    const gpuName = [deviceInfo.vendor, deviceInfo.architecture, deviceInfo.device].filter(Boolean).join(" · ") || "GPU adapter";
+
+    const input = new Uint32Array([1, 2, 3, 4]);
+    const expected = [4, 7, 10, 13];
+    const byteLength = input.byteLength;
+
+    inputBuffer = device.createBuffer({
+      size: byteLength,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
+    });
+    outputBuffer = device.createBuffer({
+      size: byteLength,
+      usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
+    });
+
+    device.queue.writeBuffer(inputBuffer, 0, input);
+
+    const shader = device.createShaderModule({
+      label: "EIRU v0.2 compute smoke test",
+      code: `
+        @group(0) @binding(0)
+        var<storage, read_write> values: array<u32>;
+
+        @compute @workgroup_size(4)
+        fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+          if (id.x < 4u) {
+            values[id.x] = values[id.x] * 3u + 1u;
+          }
+        }
+      `
+    });
+
+    const pipeline = await device.createComputePipelineAsync({
+      layout: "auto",
+      compute: { module: shader, entryPoint: "main" }
+    });
+
+    const bindGroup = device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: inputBuffer } }]
+    });
+
+    const encoder = device.createCommandEncoder({ label: "EIRU compute encoder" });
+    const pass = encoder.beginComputePass();
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, bindGroup);
+    pass.dispatchWorkgroups(1);
+    pass.end();
+    encoder.copyBufferToBuffer(inputBuffer, 0, outputBuffer, 0, byteLength);
+
+    const started = performance.now();
+    device.queue.submit([encoder.finish()]);
+    await outputBuffer.mapAsync(GPUMapMode.READ);
+    const actual = Array.from(new Uint32Array(outputBuffer.getMappedRange().slice(0)));
+    outputBuffer.unmap();
+    const elapsed = (performance.now() - started).toFixed(2);
+    const passed = expected.every((value, index) => actual[index] === value);
+
+    if (!passed) {
+      throw new Error(`Hasil tidak sepadan. Dijangka [${expected}], diterima [${actual}]`);
+    }
+
+    return {
+      ok: true,
+      detail: `PASS · ${gpuName} · [${actual.join(", ")}] · ${elapsed} ms`
+    };
+  } finally {
+    inputBuffer?.destroy();
+    outputBuffer?.destroy();
+    device?.destroy();
+  }
+}
+
 const checks = [
   { id: "secure", label: "Konteks selamat (HTTPS / localhost)", run: () => ({ ok: window.isSecureContext, detail: window.isSecureContext ? "Aktif" : "Perlu HTTPS atau localhost" }) },
   { id: "wasm", label: "WebAssembly", run: () => { const ok = typeof WebAssembly === "object" && WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0])); return { ok, detail: ok ? "API tersedia" : "Tidak tersedia" }; } },
@@ -65,13 +151,33 @@ async function runChecks() {
       const result = await item.run();
       if (result.ok) passed += 1;
       list.append(renderResult(item, result));
-    } catch {
-      list.append(renderResult(item, { ok: false, detail: "Semakan gagal" }));
+    } catch (error) {
+      list.append(renderResult(item, { ok: false, detail: error?.message || "Semakan gagal" }));
     }
   }
   $("#overall-status").textContent = `${passed}/${checks.length} tersedia`;
   button.disabled = false;
   button.textContent = "JALANKAN SEMAKAN SEMULA";
+}
+
+async function runComputeTest() {
+  const button = $("#run-compute");
+  const resultBox = $("#compute-result");
+  button.disabled = true;
+  button.textContent = "SEDANG MENGUJI GPU…";
+  resultBox.textContent = "Meminta GPU device dan menjalankan compute shader…";
+  resultBox.className = "compute-result";
+  try {
+    const result = await testWebGPUCompute();
+    resultBox.textContent = result.detail;
+    resultBox.classList.add(result.ok ? "ok" : "fail");
+  } catch (error) {
+    resultBox.textContent = `FAIL · ${error?.message || error?.name || "Ujian compute gagal"}`;
+    resultBox.classList.add("fail");
+  } finally {
+    button.disabled = false;
+    button.textContent = "JALANKAN UJIAN GPU SEMULA";
+  }
 }
 
 function updateNetwork() {
@@ -80,6 +186,7 @@ function updateNetwork() {
 window.addEventListener("online", updateNetwork);
 window.addEventListener("offline", updateNetwork);
 $("#run-checks").addEventListener("click", runChecks);
+$("#run-compute").addEventListener("click", runComputeTest);
 updateNetwork();
 
 if ("serviceWorker" in navigator && window.isSecureContext) {
