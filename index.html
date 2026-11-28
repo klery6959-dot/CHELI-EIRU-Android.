@@ -26,7 +26,7 @@
       <p class="intro">Asas aplikasi sudah tersedia. Sebelum model AI dipasang, kita periksa dahulu keupayaan sebenar pelayar dan peranti ini.</p>
       <div class="hero-actions">
         <button class="button primary" id="run-checks" type="button">JALANKAN SEMAKAN</button>
-        <span class="build-label">WEBGPU BENCHMARK 0.3.0</span>
+        <span class="build-label">EIRU ONNX INTEGRATION 0.4.0</span>
       </div>
     </section>
 
@@ -59,13 +59,26 @@
       </div>
     </section>
 
-    <section class="panel next-panel">
-      <p class="eyebrow">LANGKAH SETERUSNYA</p>
-      <h2>Belum ada model dimuatkan</h2>
-      <p>Ujian GPU ini hanya mengesahkan laluan compute asas. Model AI akan dipilih dan diuji secara berasingan selepas keputusan peranti disahkan.</p>
+    <section class="panel" aria-labelledby="model-title">
+      <p class="eyebrow">MODEL EKSPERIMEN · ONNX</p>
+      <h2 id="model-title">EIRU-Transformer-v0.2</h2>
+      <p class="footnote">Model mini causal Transformer, 46 token aksara, context window 8. Model ini meramal aksara seterusnya dan belum mempunyai keupayaan perbualan instruct.</p>
+      <button class="button secondary" id="load-model" type="button">MUAT MODEL EIRU</button>
+      <div id="model-status" class="model-status" role="status" aria-live="polite">BELUM DIMUATKAN</div>
+      <p class="footnote" id="model-note">Model ONNX akan disahkan melalui SHA-256 sebelum sesi inferens dibina. Enjin awal menggunakan ONNX Runtime Web WASM.</p>
+      <label class="model-label" for="model-prompt">Input teks</label>
+      <textarea id="model-prompt" rows="3" placeholder="Masukkan teks untuk ujian ramalan aksara…" disabled></textarea>
+      <button class="button primary" id="send-model" type="button" disabled>JANA TEKS</button>
+      <pre id="model-output" class="model-output" aria-live="polite">Output model akan dipaparkan di sini.</pre>
     </section>
 
-    <footer><span>CHELI / EIRU</span><span id="app-version">PWA FOUNDATION 0.3.0</span></footer>
+    <section class="panel next-panel">
+      <p class="eyebrow">NOTA MODEL</p>
+      <h2>Eksperimen inferens setempat</h2>
+      <p>Model ini tidak dilatih untuk memahami arahan atau menjawab soalan seperti chatbot. Gunakan panel ini untuk mengesahkan pemuatan ONNX dan laluan inferens pada peranti.</p>
+    </section>
+
+    <footer><span>CHELI / EIRU</span><span id="app-version">PWA ONNX 0.4.0</span></footer>
   </main>
   <script src="./app.js" defer></script>
 </body>
