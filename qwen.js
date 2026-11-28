@@ -1,17 +1,44 @@
-import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
-
 const $ = (selector) => document.querySelector(selector);
 const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct";
 const MAX_HISTORY_MESSAGES = 8;
 
+let pipeline = null;
+let env = null;
 let generator = null;
 let activeProvider = null;
 let busy = false;
 const conversation = [];
 
-env.useBrowserCache = true;
-env.useWasmCache = true;
-env.cacheKey = "eiru-qwen-transformers-cache-v050";
+const TRANSFORMERS_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
+
+async function ensureServiceWorkerControl() {
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return false;
+  try {
+    await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Service Worker belum siap.")), 12000))
+    ]);
+    if (!navigator.serviceWorker.controller) {
+      await Promise.race([
+        new Promise((resolve) => navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true })),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Halaman belum dikawal Service Worker. Muat semula aplikasi dan cuba lagi.")), 12000))
+      ]);
+    }
+    return Boolean(navigator.serviceWorker.controller);
+  } catch (error) {
+    throw new Error("Tidak dapat mengaktifkan cache runtime offline: " + (error?.message || "Service Worker tidak tersedia."));
+  }
+}
+
+async function loadRuntime() {
+  if (pipeline && env) return;
+  const controlled = await ensureServiceWorkerControl();
+  if (!controlled) throw new Error("Service Worker tidak mengawal halaman. Muat semula EIRU sebelum memuatkan Qwen.");
+  ({ pipeline, env } = await import(TRANSFORMERS_URL));
+  env.useBrowserCache = true;
+  env.useWasmCache = true;
+  env.cacheKey = "eiru-qwen-transformers-cache-v050";
+}
 
 function setStatus(message, state = "") {
   const el = $("#model-status");
@@ -96,6 +123,8 @@ async function loadQwen() {
     if (!window.isSecureContext) {
       throw new Error("EIRU perlu dibuka melalui HTTPS atau localhost.");
     }
+    setProgress("Menunggu Service Worker mengawal halaman supaya modul runtime boleh dicache.");
+    await loadRuntime();
     if (navigator.storage?.persist) {
       try { await navigator.storage.persist(); } catch (_) {}
     }
