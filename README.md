@@ -9,19 +9,23 @@ EIRU is being rebuilt as an Android-friendly, installable Progressive Web App (P
 - Service-worker caching for the application shell.
 - No model download or inference is enabled yet.
 
-## Deploy preview with GitHub Pages
+## Deploy with Netlify
 
-The repository is private. GitHub Pages for private repositories requires an eligible GitHub plan. If Pages is unavailable for this account, do not make the repository public just to test the app; choose a suitable HTTPS host instead. A published Pages site may be publicly reachable depending on its visibility settings, so do not place secrets or private model files in the published site.
+The site is configured for Netlify in `netlify.toml`. Deploy the existing GitHub branch without adding a build step:
 
-1. Open **Settings → Pages** in this repository.
-2. Under **Build and deployment → Source**, choose **GitHub Actions**.
-3. Open **Actions** and select **Deploy EIRU PWA**. The workflow runs when changes are pushed to `eiru/pwa-foundation` or `main`, or when started manually.
-4. Wait for the run to finish successfully. Open **Settings → Pages** and use **Visit site** to get the actual published URL. The URL is not assumed in advance.
-5. If Pages is not offered because of the plan, keep the repository private and use another HTTPS static host with access controls.
+1. Sign in to Netlify and choose **Add new project → Import an existing project**.
+2. Connect GitHub and authorize access to `klery6959-dot/CHELI-EIRU-Android.`.
+3. Select branch `eiru/pwa-foundation`.
+4. Set **Build command** to empty (no build command).
+5. Set **Publish directory** to `.` (repository root).
+6. Deploy the site. Netlify will provide the actual HTTPS URL.
+7. For later updates, push commits to `eiru/pwa-foundation`; Netlify will build and publish automatically.
+
+Keep secrets, API keys, private data, and private model files out of the published directory. The current EIRU milestone is a static PWA shell; it does not contain model inference.
 
 ## Test on Redmi Note 12
 
-Use the actual URL shown by the deployment. On the phone:
+Use the actual HTTPS URL provided by Netlify. On the phone:
 
 1. Open the URL in Chrome and wait for the page to finish loading.
 2. Tap **JALANKAN SEMAKAN**. Record the results for Secure Context, WebAssembly, WebGPU, Storage, and Service Worker.
