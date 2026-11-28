@@ -1,4 +1,4 @@
-const CACHE_NAME = "eiru-shell-v0.4.0";
+const CACHE_NAME = "eiru-shell-v0.5.0";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -24,9 +24,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
   const isSameOrigin = requestUrl.origin === self.location.origin;
-  const isOrtAsset = requestUrl.origin === "https://cdn.jsdelivr.net" &&
-    requestUrl.pathname.startsWith("/npm/onnxruntime-web@1.20.1/dist/");
-  if (!isSameOrigin && !isOrtAsset) return;
+  if (!isSameOrigin) return;
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
       const cached = await cache.match(event.request);
