@@ -1,0 +1,45 @@
+name: EIRU static validation
+
+on:
+  push:
+    branches:
+      - main
+      - eiru/pwa-foundation
+  pull_request:
+    branches:
+      - main
+      - eiru/pwa-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check sw.js
+          node --input-type=module --check < qwen.js
+
+      - name: Validate PWA manifest JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
+
+      - name: Verify local app-shell files
+        run: |
+          test -s index.html
+          test -s styles.css
+          test -s app.js
+          test -s qwen.js
+          test -s sw.js
+          test -s manifest.webmanifest
