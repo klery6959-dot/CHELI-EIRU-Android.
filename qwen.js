@@ -143,6 +143,45 @@ async function loadQwen() {
   }
 }
 
+async function generate(messages) {
+  return generator(messages, {
+    max_new_tokens: 160,
+    do_sample: true,
+    temperature: 0.7,
+    top_p: 0.9,
+    repetition_penalty: 1.08
+  });
+}
+
+async function generateWithFallback(messages) {
+  try {
+    return await generate(messages);
+  } catch (webgpuError) {
+    if (activeProvider !== "WebGPU · Q4F16") throw webgpuError;
+
+    setStatus("WEBGPU GAGAL SEMASA INFERENS · BERALIH KE WASM");
+    setProgress("Mencuba semula mesej yang sama menggunakan WASM CPU Q8.");
+    try {
+      await generator?.dispose?.();
+    } catch (_) {}
+    generator = null;
+    activeProvider = null;
+
+    try {
+      generator = await createPipeline("wasm", "q8");
+      activeProvider = "WASM CPU · Q8";
+      return await generate(messages);
+    } catch (wasmError) {
+      generator = null;
+      activeProvider = null;
+      throw new Error(
+        "WebGPU gagal: " + (webgpuError?.message || "ralat tidak diketahui") +
+        " | WASM Q8 juga gagal: " + (wasmError?.message || "ralat tidak diketahui")
+      );
+    }
+  }
+}
+
 async function sendMessage() {
   if (!generator || busy) return;
   const input = $("#model-prompt");
@@ -159,13 +198,7 @@ async function sendMessage() {
   try {
     setStatus("QWEN SEDANG MENJANA…");
     const messages = conversation.slice(-MAX_HISTORY_MESSAGES);
-    const result = await generator(messages, {
-      max_new_tokens: 160,
-      do_sample: true,
-      temperature: 0.7,
-      top_p: 0.9,
-      repetition_penalty: 1.08
-    });
+    const result = await generateWithFallback(messages);
     const generated = result?.[0]?.generated_text;
     let answer = "";
     if (Array.isArray(generated)) {
