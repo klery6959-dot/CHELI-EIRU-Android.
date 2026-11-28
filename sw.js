@@ -25,7 +25,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
   const isSameOrigin = requestUrl.origin === self.location.origin;
-  const isTransformersModule = requestUrl.origin === "https://cdn.jsdelivr.net" && requestUrl.pathname.startsWith("/npm/@huggingface/transformers@3.7.2/");
+  const isTransformersModule = requestUrl.origin === "https://cdn.jsdelivr.net" && requestUrl.pathname.startsWith("/npm/@huggingface/transformers@3.7.2");
   if (!isSameOrigin && !isTransformersModule) return;
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
