@@ -2,16 +2,18 @@
 
 EIRU is being rebuilt as an Android-friendly, installable Progressive Web App (PWA), with an offline-first shell and a staged path toward local AI inference.
 
-## Current milestone: WebGPU smoke test v0.2.0
+## Current milestone: WebGPU benchmark v0.3.0
 
 - Responsive application shell and device capability diagnostics.
 - WebGPU adapter detection.
 - Explicit GPU device creation with `adapter.requestDevice()`.
 - Minimal WGSL compute shader writes a known four-value result; the app reads it back and checks the expected values.
-- Service-worker cache version updated to v0.2.0.
+- Service-worker cache version updated to v0.3.0.
+- Three workload sizes (4,096 / 65,536 / 262,144 float values) benchmarked on WebGPU and JavaScript CPU.
+- GPU output is checked against CPU output before reporting timings.
 - No model download or AI inference is enabled yet.
 
-The compute test is a compatibility smoke test, not a performance benchmark. Its elapsed time includes command submission and GPU readback and should not be treated as a model-inference speed measurement.
+The benchmark is a lightweight comparison, not a model-inference speed test. GPU timing includes command submission and buffer readback; CPU timing measures the equivalent JavaScript typed-array loop. Results vary by browser, thermal state, and background activity.
 
 ## Deploy with Netlify
 
@@ -34,10 +36,11 @@ Use the actual HTTPS URL provided by Netlify. On the phone:
 1. Open the URL in Chrome and wait for the page to finish loading.
 2. Tap **JALANKAN SEMAKAN** and record the Secure Context, WebAssembly, WebGPU adapter, Storage, and Service Worker results.
 3. Tap **JALANKAN UJIAN GPU**. Expected result: `PASS` with output `[4, 7, 10, 13]`.
-4. Use Chrome's menu → **Add to Home screen** (or **Install app**, if shown). Launch EIRU from the new home-screen icon.
-5. While online, reload EIRU once and wait for the page to finish loading so the service worker can cache the app shell.
-6. Turn on Airplane mode, then reopen EIRU from its home-screen icon. Confirm that the app shell still opens. Turn Airplane mode off afterward.
-7. Repeat after closing Chrome fully. Note any failed checks or console errors.
+4. Tap **JALANKAN BENCHMARK** and record all three WebGPU / CPU timing rows. Run it once after the phone has cooled and avoid other heavy apps during the test.
+5. Use Chrome's menu → **Add to Home screen** (or **Install app**, if shown). Launch EIRU from the new home-screen icon.
+6. While online, reload EIRU once and wait for the page to finish loading so the service worker can cache the app shell.
+7. Turn on Airplane mode, then reopen EIRU from its home-screen icon. Confirm that the app shell still opens. Turn Airplane mode off afterward.
+8. Repeat after closing Chrome fully. Note any failed checks or console errors.
 
 ### Test record
 
@@ -76,6 +79,7 @@ Initial target: Redmi Note 12 (Snapdragon 685, 8 GB RAM, Android 15 / HyperOS). 
 - [x] WebGPU adapter detection
 - [x] WebGPU device and compute smoke test (pending on-device verification)
 - [ ] Deploy and test installation/offline reload on target phone
-- [ ] Benchmark WebGPU and WASM on the target browser
+- [x] Add initial WebGPU vs JavaScript CPU benchmark
+- [ ] Repeat benchmark and assess run-to-run variance on the target browser
 - [ ] Select and validate a compact Malay-capable model
 - [ ] Add consent-based model download and local inference
