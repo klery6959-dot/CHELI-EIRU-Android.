@@ -53,7 +53,7 @@ async function testWebGPUCompute() {
 
     inputBuffer = device.createBuffer({
       size: byteLength,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST
     });
     outputBuffer = device.createBuffer({
       size: byteLength,
@@ -63,7 +63,7 @@ async function testWebGPUCompute() {
     device.queue.writeBuffer(inputBuffer, 0, input);
 
     const shader = device.createShaderModule({
-      label: "EIRU v0.2 compute smoke test",
+      label: "EIRU v0.2.1 compute smoke test",
       code: `
         @group(0) @binding(0)
         var<storage, read_write> values: array<u32>;
