@@ -1,0 +1,18 @@
+{
+  "model_name": "EIRU-Transformer-v0.2",
+  "model_version": "EIRU-v0.2",
+  "architecture": "Mini Causal Transformer",
+  "vocab_size": 46,
+  "context_window": 8,
+  "embedding_dim": 64,
+  "num_attention_heads": 4,
+  "num_transformer_layers": 2,
+  "feedforward_dim": 128,
+  "dropout": 0.1,
+  "activation": "gelu",
+  "normalization": "layer_norm",
+  "position_encoding": "learned_positional_embedding",
+  "causal_attention": true,
+  "pretrained_weights": false,
+  "training_enabled": false
+}
