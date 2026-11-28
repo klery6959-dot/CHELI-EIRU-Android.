@@ -1,90 +1,57 @@
 # EIRU — CHELI
 
-EIRU is being rebuilt as an Android-friendly, installable Progressive Web App (PWA), with an offline-first shell and a staged path toward local AI inference.
+EIRU is an Android-friendly, installable Progressive Web App (PWA) designed for offline-first local AI inference.
 
-## Current milestone: EIRU v0.2 ONNX integration v0.4.0
+## Current milestone: Qwen2.5-0.5B-Instruct ONNX integration 0.5.0
 
-- Responsive application shell and device capability diagnostics.
-- WebGPU adapter detection.
-- Explicit GPU device creation with `adapter.requestDevice()`.
-- Minimal WGSL compute shader writes a known four-value result; the app reads it back and checks the expected values.
-- Service-worker cache version updated to v0.4.0.
-- Three workload sizes (4,096 / 65,536 / 262,144 float values) benchmarked on WebGPU and JavaScript CPU.
-- GPU output is checked against CPU output before reporting timings.
-- Added an experimental EIRU v0.2 ONNX inference panel.
-- ONNX Runtime Web 1.20.1 initially uses the WASM execution provider; WebGPU benchmark success does not by itself guarantee ONNX WebGPU operator compatibility.
-- Model bytes are SHA-256 checked before session creation.
-- The model is character-level and is not an instruction-following chatbot.
+- Existing app shell, device diagnostics, WebGPU smoke test, and basic WebGPU-vs-JavaScript benchmark retained.
+- Replaced the experimental project-created EIRU v0.2 character predictor panel with the third-party open model **Qwen2.5-0.5B-Instruct**.
+- Browser inference uses Hugging Face Transformers.js and the ONNX Community model repository: `onnx-community/Qwen2.5-0.5B-Instruct`.
+- Loader attempts WebGPU with `q4f16`; if initialization fails, it attempts WASM with `q8`.
+- Transformers.js browser caching is enabled so model assets can be reused after the initial download. Offline use still requires the first load to finish successfully and the browser to retain its cache.
+- No model weights are committed to this Git repository; they are fetched from Hugging Face and cached by the browser.
+- Model loading and generation must still be tested on the target Android phone. WebGPU smoke-test success does not guarantee ONNX operator compatibility or sufficient available memory.
 
-The benchmark is a lightweight comparison, not a model-inference speed test. GPU timing includes command submission and buffer readback; CPU timing measures the equivalent JavaScript typed-array loop. Results vary by browser, thermal state, and background activity. The ONNX v0.2 model is a small experimental character predictor; it should not be evaluated as a conversational assistant.
+## Model provenance
 
-## Deploy with Netlify
+- Model: [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct)
+- Browser ONNX conversion: [onnx-community/Qwen2.5-0.5B-Instruct](https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct)
+- Runtime: [Transformers.js](https://github.com/huggingface/transformers.js)
+- The upstream Qwen model card specifies Apache-2.0. Review the upstream model card and repository files for the exact artifacts and notices used.
 
-The site is configured for Netlify in `netlify.toml`. Deploy the existing GitHub branch without adding a build step:
+## Runtime behavior
 
-1. Sign in to Netlify and choose **Add new project → Import an existing project**.
-2. Connect GitHub and authorize access to `klery6959-dot/CHELI-EIRU-Android.`.
-3. Select branch `eiru/pwa-foundation`.
-4. Set **Build command** to empty (no build command).
-5. Set **Publish directory** to `.` (repository root).
-6. Deploy the site. Netlify will provide the actual HTTPS URL.
-7. For later updates, push commits to `eiru/pwa-foundation`; Netlify will build and publish automatically.
+1. Open EIRU over HTTPS.
+2. Press **JALANKAN SEMAKAN** and confirm the secure context, WebAssembly, WebGPU, storage, and Service Worker checks.
+3. Press **MUAT TURUN & AKTIFKAN QWEN** while online. The loader tries WebGPU Q4F16 first and then WASM Q8 if WebGPU initialization fails.
+4. Wait until the model status says it is active. A successful pipeline initialization indicates the required model assets were fetched and the runtime session was created.
+5. Send a short test prompt.
+6. Close and reopen EIRU while online once, then test again with Airplane mode enabled. Offline success depends on browser cache retention and available storage.
+7. Record the exact model status, browser version, selected provider, and any error message.
 
-Keep secrets, API keys, and private data out of the published directory. The EIRU v0.2 model is intended to be a public static asset in `models/`.
+## Storage and device notes
 
-## Test on Redmi Note 12
+- The Q4F16 ONNX weight file is approximately 483 MB on Hugging Face; supporting tokenizer/config/runtime files add further storage use.
+- The browser cache is separate from the Service Worker app-shell cache. Clearing site data can remove model assets.
+- Android may reclaim browser storage under pressure. Offline retention is therefore best-effort unless persistent storage is granted and verified.
+- The WebGPU benchmark in this app is a simple compute comparison, not an LLM inference benchmark.
 
-Use the actual HTTPS URL provided by Netlify. On the phone:
+## Deploy
 
-1. Open the URL in Chrome and wait for the page to finish loading.
-2. Tap **JALANKAN SEMAKAN** and record the Secure Context, WebAssembly, WebGPU adapter, Storage, and Service Worker results.
-3. Tap **JALANKAN UJIAN GPU**. Expected result: `PASS` with output `[4, 7, 10, 13]`.
-4. Tap **JALANKAN BENCHMARK** and record all three WebGPU / CPU timing rows. Run it once after the phone has cooled and avoid other heavy apps during the test.
-5. Use Chrome's menu → **Add to Home screen** (or **Install app**, if shown). Launch EIRU from the new home-screen icon.
-6. While online, reload EIRU once and wait for the page to finish loading so the service worker can cache the app shell.
-7. Turn on Airplane mode, then reopen EIRU from its home-screen icon. Confirm that the app shell still opens. Turn Airplane mode off afterward.
-8. Repeat after closing Chrome fully. Note any failed checks or console errors.
-
-### Test record
-
-| Test | Expected result |
-|---|---|
-| HTTPS / secure context | Pass |
-| WebAssembly | API available |
-| WebGPU adapter | Adapter returned |
-| WebGPU device | Device creation succeeds |
-| WebGPU compute | Pass; output `[4, 7, 10, 13]` |
-| Service Worker | Supported and registered |
-| Install | EIRU opens from home screen |
-| Offline reload | App shell opens after first online load |
-
-If the compute test fails, record the exact error message and browser version. For the ONNX panel, first confirm that `models/eiru_model_v0.2.onnx` exists and its SHA-256 matches the expected hash.
-
-## Run locally
-
-Serve this directory over localhost or HTTPS (service workers require a secure context):
-
-```bash
-python -m http.server 8080
-```
-
-Open `http://localhost:8080` in a modern browser.
+The app is a static site. Deploy branch `eiru/pwa-foundation` with repository root (`.`) as the publish directory and no build command. Verify the actual Netlify deploy status before treating changes as live.
 
 ## Target device
 
-Initial target: Redmi Note 12 (Snapdragon 685, 8 GB RAM, Android 15 / HyperOS). Actual browser support and performance must be measured on-device; hardware specifications alone do not guarantee WebGPU availability.
+Initial target: Redmi Note 12 (Snapdragon 685, 8 GB RAM, Android 15 / HyperOS). Actual model loading, thermal behavior, memory pressure, and generation speed must be measured on-device.
 
 ## Roadmap
 
-- [x] PWA application shell
-- [x] Basic device diagnostics
-- [x] Offline shell caching
-- [x] WebGPU adapter detection
-- [x] WebGPU device and compute smoke test (pending on-device verification)
-- [ ] Deploy and test installation/offline reload on target phone
-- [x] Add initial WebGPU vs JavaScript CPU benchmark
-- [ ] Repeat benchmark and assess run-to-run variance on the target browser
-- [x] Integrate EIRU v0.2 ONNX loader and character-generation test panel
-- [ ] Upload the original `eiru_model_v0.2.onnx` binary to `models/` (SHA-256 must match the manifest in `app.js`)
-- [ ] Validate ONNX inference on the target phone
-- [ ] Cache ONNX Runtime assets and model for offline first-use/return-use
+- [x] PWA shell and diagnostics
+- [x] WebGPU compute smoke test and simple benchmark
+- [x] Replace the custom EIRU character model UI with an open-source Qwen ONNX loader
+- [x] Add WebGPU-first / WASM-fallback initialization path
+- [x] Enable Transformers.js browser model caching
+- [ ] Verify Qwen WebGPU inference on the target phone
+- [ ] Verify WASM fallback on the target phone
+- [ ] Verify fully offline reload after the first successful model load
+- [ ] Measure actual model load time, memory use, and token generation speed on device
