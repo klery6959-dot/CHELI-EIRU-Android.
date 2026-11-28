@@ -26,7 +26,7 @@
       <p class="intro">Asas aplikasi sudah tersedia. Sebelum model AI dipasang, kita periksa dahulu keupayaan sebenar pelayar dan peranti ini.</p>
       <div class="hero-actions">
         <button class="button primary" id="run-checks" type="button">JALANKAN SEMAKAN</button>
-        <span class="build-label">FOUNDATION 0.2.1</span>
+        <span class="build-label">WEBGPU BENCHMARK 0.3.0</span>
       </div>
     </section>
 
@@ -49,13 +49,23 @@
       <div class="compute-result" id="compute-result" role="status" aria-live="polite">Belum diuji.</div>
     </section>
 
+    <section class="panel" aria-labelledby="benchmark-title">
+      <p class="eyebrow">WEBGPU VS CPU · BENCHMARK 0.3</p>
+      <h2 id="benchmark-title">Ujian prestasi asas</h2>
+      <p class="footnote">Jalankan tiga saiz beban kerja dan bandingkan masa WebGPU dengan JavaScript CPU. Hasil dikira semula dan disahkan supaya perbandingan bukan sekadar angka masa.</p>
+      <button class="button secondary" id="run-benchmark" type="button">JALANKAN BENCHMARK</button>
+      <div id="benchmark-results" class="benchmark-results" aria-live="polite">
+        <p class="empty-state">Belum diuji. Jalankan selepas ujian GPU asas lulus.</p>
+      </div>
+    </section>
+
     <section class="panel next-panel">
       <p class="eyebrow">LANGKAH SETERUSNYA</p>
       <h2>Belum ada model dimuatkan</h2>
       <p>Ujian GPU ini hanya mengesahkan laluan compute asas. Model AI akan dipilih dan diuji secara berasingan selepas keputusan peranti disahkan.</p>
     </section>
 
-    <footer><span>CHELI / EIRU</span><span id="app-version">PWA FOUNDATION 0.2.1</span></footer>
+    <footer><span>CHELI / EIRU</span><span id="app-version">PWA FOUNDATION 0.3.0</span></footer>
   </main>
   <script src="./app.js" defer></script>
 </body>
