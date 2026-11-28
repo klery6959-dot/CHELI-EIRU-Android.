@@ -2,12 +2,16 @@
 
 EIRU is being rebuilt as an Android-friendly, installable Progressive Web App (PWA), with an offline-first shell and a staged path toward local AI inference.
 
-## Current milestone: PWA foundation
+## Current milestone: WebGPU smoke test v0.2.0
 
-- Responsive app shell.
-- Device capability diagnostics (WebGPU, WebAssembly, storage estimate, service worker).
-- Service-worker caching for the application shell.
-- No model download or inference is enabled yet.
+- Responsive application shell and device capability diagnostics.
+- WebGPU adapter detection.
+- Explicit GPU device creation with `adapter.requestDevice()`.
+- Minimal WGSL compute shader writes a known four-value result; the app reads it back and checks the expected values.
+- Service-worker cache version updated to v0.2.0.
+- No model download or AI inference is enabled yet.
+
+The compute test is a compatibility smoke test, not a performance benchmark. Its elapsed time includes command submission and GPU readback and should not be treated as a model-inference speed measurement.
 
 ## Deploy with Netlify
 
@@ -21,18 +25,19 @@ The site is configured for Netlify in `netlify.toml`. Deploy the existing GitHub
 6. Deploy the site. Netlify will provide the actual HTTPS URL.
 7. For later updates, push commits to `eiru/pwa-foundation`; Netlify will build and publish automatically.
 
-Keep secrets, API keys, private data, and private model files out of the published directory. The current EIRU milestone is a static PWA shell; it does not contain model inference.
+Keep secrets, API keys, private data, and private model files out of the published directory. The current EIRU milestone is a static PWA with a GPU smoke test; it does not contain model inference.
 
 ## Test on Redmi Note 12
 
 Use the actual HTTPS URL provided by Netlify. On the phone:
 
 1. Open the URL in Chrome and wait for the page to finish loading.
-2. Tap **JALANKAN SEMAKAN**. Record the results for Secure Context, WebAssembly, WebGPU, Storage, and Service Worker.
-3. Use Chrome's menu → **Add to Home screen** (or **Install app**, if shown). Launch EIRU from the new home-screen icon.
-4. While online, reload EIRU once and wait for the page to finish loading so the service worker can cache the app shell.
-5. Turn on Airplane mode, then reopen EIRU from its home-screen icon. Confirm that the app shell still opens. Turn Airplane mode off afterward.
-6. Repeat after closing Chrome fully. Note any failed checks or console errors.
+2. Tap **JALANKAN SEMAKAN** and record the Secure Context, WebAssembly, WebGPU adapter, Storage, and Service Worker results.
+3. Tap **JALANKAN UJIAN GPU**. Expected result: `PASS` with output `[4, 7, 10, 13]`.
+4. Use Chrome's menu → **Add to Home screen** (or **Install app**, if shown). Launch EIRU from the new home-screen icon.
+5. While online, reload EIRU once and wait for the page to finish loading so the service worker can cache the app shell.
+6. Turn on Airplane mode, then reopen EIRU from its home-screen icon. Confirm that the app shell still opens. Turn Airplane mode off afterward.
+7. Repeat after closing Chrome fully. Note any failed checks or console errors.
 
 ### Test record
 
@@ -40,12 +45,14 @@ Use the actual HTTPS URL provided by Netlify. On the phone:
 |---|---|
 | HTTPS / secure context | Pass |
 | WebAssembly | API available |
-| WebGPU | Report actual browser result; not assumed |
+| WebGPU adapter | Adapter returned |
+| WebGPU device | Device creation succeeds |
+| WebGPU compute | Pass; output `[4, 7, 10, 13]` |
 | Service Worker | Supported and registered |
 | Install | EIRU opens from home screen |
 | Offline reload | App shell opens after first online load |
 
-If offline reload fails, reconnect to the internet, open EIRU, reload once, wait for completion, then repeat the offline test. Do not download any model during this milestone.
+If the compute test fails, record the exact error message and browser version. Do not download a model during this milestone.
 
 ## Run locally
 
@@ -66,6 +73,8 @@ Initial target: Redmi Note 12 (Snapdragon 685, 8 GB RAM, Android 15 / HyperOS). 
 - [x] PWA application shell
 - [x] Basic device diagnostics
 - [x] Offline shell caching
+- [x] WebGPU adapter detection
+- [x] WebGPU device and compute smoke test (pending on-device verification)
 - [ ] Deploy and test installation/offline reload on target phone
 - [ ] Benchmark WebGPU and WASM on the target browser
 - [ ] Select and validate a compact Malay-capable model
