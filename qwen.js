@@ -182,6 +182,48 @@ async function generate(messages) {
   });
 }
 
+function renderRawDiagnostics(result, error = null) {
+  const meta = $("#raw-meta");
+  const output = $("#raw-output");
+  if (!meta || !output) return;
+
+  const generated = result?.[0]?.generated_text;
+  const shape = Array.isArray(result) ? "array" : (result === null ? "null" : typeof result);
+  const keys = result && typeof result === "object" && !Array.isArray(result)
+    ? Object.keys(result).join(", ") || "(tiada)"
+    : "(bukan objek)";
+  const generatedType = Array.isArray(generated) ? "array" : typeof generated;
+  const generatedLast = Array.isArray(generated) ? generated[generated.length - 1] : generated;
+  const lastType = generatedLast === null ? "null" : typeof generatedLast;
+  meta.textContent = [
+    "Masa: " + new Date().toLocaleString(),
+    "Bentuk hasil: " + shape,
+    "Kunci objek: " + keys,
+    "generated_text: " + generatedType,
+    "Item terakhir generated_text: " + lastType,
+    error ? "Ralat: " + (error.message || String(error)) : "Status: inferens selesai"
+  ].join(" · ");
+
+  let serialized;
+  try {
+    serialized = JSON.stringify({ result, error: error ? {
+      name: error.name || "Error",
+      message: error.message || String(error),
+      stack: error.stack || null
+    } : null }, (key, value) => {
+      if (typeof value === "bigint") return value.toString() + "n";
+      if (ArrayBuffer.isView(value)) return Array.from(value).slice(0, 256);
+      return value;
+    }, 2);
+  } catch (serializationError) {
+    serialized = "Output tidak dapat diserialkan: " + (serializationError.message || String(serializationError));
+  }
+  const limit = 16000;
+  output.textContent = serialized.length > limit
+    ? serialized.slice(0, limit) + "\\n… [dipendekkan; " + serialized.length + " aksara keseluruhan]"
+    : serialized;
+}
+
 async function generateWithFallback(messages) {
   try {
     return await generate(messages);
@@ -228,6 +270,7 @@ async function sendMessage() {
     setStatus("QWEN SEDANG MENJANA…");
     const messages = conversation.slice(-MAX_HISTORY_MESSAGES);
     const result = await generateWithFallback(messages);
+    renderRawDiagnostics(result);
     const generated = result?.[0]?.generated_text;
     let answer = "";
     if (Array.isArray(generated)) {
@@ -243,6 +286,7 @@ async function sendMessage() {
     setStatus("QWEN AKTIF · " + activeProvider, "ok");
     setProgress("Inferens selesai.");
   } catch (error) {
+    renderRawDiagnostics(null, error);
     setStatus("RALAT INFERENS", "fail");
     setProgress(error?.message || "Ralat tidak diketahui semasa inferens.");
     appendMessage("assistant", "Ralat inferens: " + (error?.message || "ralat tidak diketahui"));
