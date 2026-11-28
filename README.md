@@ -8,7 +8,7 @@ EIRU is an Android-friendly, installable Progressive Web App (PWA) designed for 
 - Replaced the experimental project-created EIRU v0.2 character predictor panel with the third-party open model **Qwen2.5-0.5B-Instruct**.
 - Browser inference uses Hugging Face Transformers.js and the ONNX Community model repository: `onnx-community/Qwen2.5-0.5B-Instruct`.
 - Loader attempts WebGPU with `q4f16`; if initialization fails, it attempts WASM with `q8`.
-- Transformers.js browser caching is enabled so model assets can be reused after the initial download. The UI reports the origin storage quota estimate and whether persistent storage was granted. These are browser quota indicators, not a guarantee of physical free disk space or permanent retention. Offline use still requires the first load to finish successfully and the browser to retain its cache.
+- Transformers.js is imported dynamically only after the Service Worker controls the page, allowing the runtime module request to pass through the app's cache handler. Browser model caching and WASM caching are enabled so assets can be reused after the initial download. The UI reports the origin storage quota estimate and whether persistent storage was granted. These are browser quota indicators, not a guarantee of physical free disk space or permanent retention. Offline use still requires the first load to finish successfully and the browser to retain its cache.
 - No model weights are committed to this Git repository; they are fetched from Hugging Face and cached by the browser.
 - Model loading and generation must still be tested on the target Android phone. WebGPU smoke-test success does not guarantee ONNX operator compatibility or sufficient available memory.
 
@@ -39,6 +39,12 @@ EIRU is an Android-friendly, installable Progressive Web App (PWA) designed for 
 ## Deploy
 
 The app is a static site. Deploy branch `eiru/pwa-foundation` with repository root (`.`) as the publish directory and no build command. Verify the actual Netlify deploy status before treating changes as live.
+
+## Validation and device testing
+
+- A GitHub Actions static-validation workflow checks JavaScript syntax, the PWA manifest JSON, and required app-shell files. This is not a deployment workflow and does not validate browser inference.
+- Follow [`TESTING-REDMI-NOTE-12.md`](./TESTING-REDMI-NOTE-12.md) to record online initialization, inference, reload/cache, offline cold-start, and provider fallback results.
+- The previous workflow run named `Deploy EIRU PWA` used GitHub Pages actions, not Netlify deployment. Its run failed; detailed logs were unavailable during review, so the exact failure cause remains unconfirmed.
 
 ## Target device
 
